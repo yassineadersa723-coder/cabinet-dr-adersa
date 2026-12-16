@@ -1,0 +1,53 @@
+name: Deploy dental website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-pages.yml'
+      - 'site-decompresse-pour-github.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract website archive
+        run: |
+          mkdir -p extracted
+          unzip -q site-decompresse-pour-github.zip -d extracted
+          if [ -f extracted/index.html ]; then
+            cp -a extracted/. dist/
+          else
+            SITE_DIR="$(dirname "$(find extracted -type f -name index.html -print -quit)")"
+            test -n "$SITE_DIR"
+            mkdir -p dist
+            cp -a "$SITE_DIR"/. dist/
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
