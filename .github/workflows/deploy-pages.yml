@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/deploy-pages.yml'
-      - ''site-decompresse-pour-github.zip (1).zip'
+      - 'site-decompresse-pour-github.zip (1).zip'
   workflow_dispatch:
 
 permissions:
