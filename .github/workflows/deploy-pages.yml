@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/deploy-pages.yml'
-      - 'site-decompresse-pour-github.zip (1).zip'
+      - '*.zip'
   workflow_dispatch:
 
 permissions:
@@ -26,19 +26,19 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract website archive
+      - name: Extract the most recently uploaded website archive
         run: |
-          mkdir -p extracted
-          unzip -q "site-decompresse-pour-github.zip (1).zip" -d extracted
-          if [ -f extracted/index.html ]; then
-            cp -a extracted/. dist/
-          else
-            SITE_DIR="$(dirname "$(find extracted -type f -name index.html -print -quit)")"
-            test -n "$SITE_DIR"
-            mkdir -p dist
-            cp -a "$SITE_DIR"/. dist/
-          fi
+          ZIP="$(git -c core.quotepath=off log -1 --format= --name-only --diff-filter=AM -- '*.zip' | head -n 1)"
+          echo "Archive utilisee : $ZIP"
+          test -n "$ZIP"
+          mkdir -p extracted dist
+          unzip -q "$ZIP" -d extracted
+          SITE_DIR="$(dirname "$(find extracted -maxdepth 2 -type f -name index.html -print -quit)")"
+          test -n "$SITE_DIR"
+          cp -a "$SITE_DIR"/. dist/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
